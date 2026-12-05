@@ -2,11 +2,12 @@ import time
 import history
 import metrics
 from diagnose import diagnose
-from remediate import ask_approval, restart_container, verify
+from remediate import restart_container, verify
 
 CPU_LIMIT = 80
 LATENCY_LIMIT = 0.025
 STRIKES_NEEDED = 3
+HEALTHY_NEEDED = 3
 
 
 def get_diagnosis(cpu, lat, logs):
@@ -25,6 +26,7 @@ def get_diagnosis(cpu, lat, logs):
         "fallback": True,
     }
 
+
 def wait_for_approval(approval_id, timeout=120):
     waited = 0
     while waited < timeout:
@@ -38,7 +40,9 @@ def wait_for_approval(approval_id, timeout=120):
     history.set_decision(approval_id, "expired")
     return False
 
+
 def handle_incident(container, cpu, lat):
+    """Returns True if a human still needs to act, False if Sentinel fixed it."""
     print("\n🚨 INCIDENT DETECTED. Investigating...")
     logs = container.logs(tail=15).decode()
     d = get_diagnosis(cpu, lat, logs)
@@ -48,36 +52,54 @@ def handle_incident(container, cpu, lat):
     if d["recommended_action"] != "restart_container":
         print("Needs a human. No automatic action taken.\n")
         history.save_incident(cpu, lat, d, False, False)
-        return
+        return True
+
     approval_id = history.request_approval("restart_container", d["root_cause"])
     print("⏳ Waiting for approval on the dashboard (2 minutes)...")
     if not wait_for_approval(approval_id):
-        print("Denied. No action taken.\n")
+        print("Denied or expired. No action taken.\n")
         history.save_incident(cpu, lat, d, False, False)
-        return
+        return True
 
     restart_container()
     ok, cpu2, lat2 = verify()
     history.save_incident(cpu, lat, d, True, ok)
     if ok:
         print(f"✅ Recovered. CPU: {cpu2:.1f}% | Latency: {lat2}s\n")
-    else:
-        print("❌ Not recovered. Escalating to a human.\n")
+        return False
+    print("❌ Not recovered. Escalating to a human.\n")
+    return True
 
 
 def main():
     container = metrics.get_container()
     strikes = 0
+    healthy_streak = 0
+    waiting_for_human = False
     print("Sentinel is watching demo-app. Ctrl+C to stop.")
     while True:
         cpu = metrics.get_cpu(container)
         lat = metrics.get_latency()
         bad = cpu > CPU_LIMIT or lat is None or lat > LATENCY_LIMIT
-        strikes = strikes + 1 if bad else 0
-        print(f"CPU: {cpu:.1f}% | Latency: {lat}s | strikes: {strikes}/{STRIKES_NEEDED}")
 
-        if strikes >= STRIKES_NEEDED:
-            handle_incident(container, cpu, lat)
+        if bad:
+            strikes += 1
+            healthy_streak = 0
+        else:
+            strikes = 0
+            healthy_streak += 1
+
+        note = ""
+        if waiting_for_human:
+            note = " | ⚠️ known issue, waiting for a human"
+        print(f"CPU: {cpu:.1f}% | Latency: {lat}s | strikes: {strikes}/{STRIKES_NEEDED}{note}")
+
+        if waiting_for_human and healthy_streak >= HEALTHY_NEEDED:
+            waiting_for_human = False
+            print("✅ Service is healthy again. Alerts re-armed.\n")
+
+        if strikes >= STRIKES_NEEDED and not waiting_for_human:
+            waiting_for_human = handle_incident(container, cpu, lat)
             strikes = 0
             time.sleep(5)
         time.sleep(2)

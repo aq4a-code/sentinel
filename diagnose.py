@@ -20,9 +20,10 @@ Evidence:
 - Recent container logs:
 {logs}
 Decision rules (follow exactly, in order):
-1. If CPU is above 80% OR latency is more than 5x the healthy value, recommended_action MUST be "restart_container".
-2. Else if all metrics look normal, recommended_action is "no_action".
-3. Else recommended_action is "alert_human".
+1. If CPU is above 80%, recommended_action MUST be "restart_container" (a runaway process; a restart stops it).
+2. Else if latency is more than 5x the healthy value AND the logs mention a database or other external dependency problem, recommended_action MUST be "alert_human" (restarting this container cannot fix a dependency).
+3. Else if all metrics look normal, recommended_action is "no_action".
+4. Else recommended_action is "alert_human".
 
 Respond ONLY with JSON in this shape:
 {{"root_cause": "...", "evidence": ["quote or cite from the data above"],
@@ -41,10 +42,17 @@ Respond ONLY with JSON in this shape:
     if result.get("recommended_action") not in ALLOWED_ACTIONS:
         result["recommended_action"] = "alert_human"
 
-    rule_says_restart = cpu > 80 or (latency is not None and latency > 0.025)
-    if rule_says_restart and result["recommended_action"] != "restart_container":
+    cpu_high = cpu > 80
+    latency_high = latency is not None and latency > 0.025
+    dependency_issue = any(w in logs.lower() for w in ["database", "db-primary"])
+
+    if cpu_high and result["recommended_action"] != "restart_container":
         result["ai_original_action"] = result["recommended_action"]
         result["recommended_action"] = "restart_container"
+        result["overridden_by_rules"] = True
+    elif (not cpu_high) and latency_high and dependency_issue and result["recommended_action"] == "restart_container":
+        result["ai_original_action"] = "restart_container"
+        result["recommended_action"] = "alert_human"
         result["overridden_by_rules"] = True
     return result
 

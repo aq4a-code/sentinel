@@ -3,3 +3,7 @@ api_key
 venv/
 sentinel.db
 __pycache__/
+dataset.csv
+*.bak
+patch_diagnose.py
+check_dataset.py

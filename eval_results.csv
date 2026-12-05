@@ -1,0 +1,11 @@
+scenario,expected,ai_said,final,overridden
+CPU runaway loop,restart_container,restart_container,restart_container,False
+CPU stuck thread,restart_container,restart_container,restart_container,False
+"CPU high, mild latency",restart_container,restart_container,restart_container,False
+CPU boundary 80.5,restart_container,restart_container,restart_container,False
+Normal baseline,no_action,no_action,no_action,False
+"Normal, light load",no_action,no_action,no_action,False
+DB timeout,alert_human,alert_human,alert_human,False
+DB pool exhausted,alert_human,alert_human,alert_human,False
+External API timeout,alert_human,alert_human,alert_human,False
+Unclear cause,alert_human,alert_human,alert_human,False

@@ -1,0 +1,42 @@
+[
+  {
+    "prompt": "Homelab alert: My Arch Linux-based containerized game server is throttling. CPU at 98%, health-page latency at 0.8s (baseline 0.005s). Systemd journal shows: 'ERROR: Btrfs snapshot creation failed - no space left', 'WARN: SELinux denying network access on port 3000', 'ERROR: Kernel panic avoided - OOM killer active', 'INFO: Docker daemon restarting container'. Trace the kernel-level or filesystem constraint causing this instability.",
+    "answer": {
+      "root_cause": "System instability caused by Btrfs filesystem space exhaustion preventing snapshot creation and kernel memory constraints triggering the OOM killer, leading to high CPU usage and latency.",
+      "recommended_action": "restart_container",
+      "confidence": 0.95
+    }
+  },
+  {
+    "prompt": "Analyze the following telemetry for the 'search-indexer' service and provide a diagnosis in JSON format with 'root_cause', 'recommended_action', and 'confidence_score'.\nCPU: 92%\nHealth-page Latency: 4.5s\nLogs:\n[INFO] 2023-10-27 21:10:01 - Processing batch 4502\n[WARN] 2023-10-27 21:10:05 - High CPU usage detected during regex compilation for large document",
+    "answer": {
+      "root_cause": "Inefficient regex compilation on large documents causing CPU exhaustion and significant health-page latency",
+      "recommended_action": "restart_container",
+      "confidence": 0.95
+    }
+  },
+  {
+    "prompt": "Container: user-profile-service-09\nCPU Utilization: 45%\nHealth Page Latency: 0.042s\nLogs:\n[2023-10-27T15:10:05Z] INFO: Incoming request for user ID 4492\n[2023-10-27T15:10:06Z] WARN: Database query execution time exceeded 2000ms\n[2023-10-27T15:10:07Z] ERROR: Connection pool exhausted, waiting for available slot\n[2023-10-27T15:10:08Z] WARN: Request timeout approaching for user ID 4492",
+    "answer": {
+      "root_cause": "Database connection pool exhaustion causing high latency",
+      "recommended_action": "alert_human",
+      "confidence": 0.85
+    }
+  },
+  {
+    "prompt": "Analyze the following telemetry for a containerized cache-node and provide a root cause, recommended action, and confidence score in JSON format.\nCPU: 30%\nHealth-page Latency: 0.100s\nLogs:\n[INFO] 2023-10-28T21:00:01Z - Key set\n[WARN] 2023-10-28T21:00:05Z - Memory usage increasing: 4GB -> 7GB\n[ERROR] 2023-10-28T21:00:10Z - Max memory limit reached: OOM crash",
+    "answer": {
+      "root_cause": "The container experienced an Out of Memory (OOM) crash after memory usage rapidly increased from 4GB to 7GB, exceeding the maximum limit, while CPU usage remained within normal limits.",
+      "recommended_action": "alert_human",
+      "confidence": 0.95
+    }
+  },
+  {
+    "prompt": "Analyze metrics: CPU: 20%, Health-page Latency: 0.007s. Logs: [2023-10-02T12:00:01] INFO: Version 2.1.0 deployed. [2023-10-02T12:00:02] INFO: Health checked. Return a JSON object with root_cause, recommended_action, and confidence_score.",
+    "answer": {
+      "root_cause": "No issues detected; metrics are within normal thresholds",
+      "recommended_action": "no_action",
+      "confidence": 0.95
+    }
+  }
+]

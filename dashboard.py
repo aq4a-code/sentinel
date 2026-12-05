@@ -5,6 +5,27 @@ import history
 st.set_page_config(page_title="Sentinel", layout="wide")
 st.title("🛡️ Project Sentinel")
 
+
+@st.fragment(run_every=2)
+def approval_panel():
+    pending = history.get_pending()
+    if pending:
+        a_id, a_time, a_action, a_cause = pending
+        st.warning(f"🚨 Sentinel wants to run: {a_action}")
+        st.write(f"**Why:** {a_cause}")
+        c1, c2 = st.columns(2)
+        if c1.button("✅ Approve", key=f"approve_{a_id}"):
+            history.set_decision(a_id, "approved")
+            st.rerun()
+        if c2.button("❌ Deny", key=f"deny_{a_id}"):
+            history.set_decision(a_id, "denied")
+            st.rerun()
+    else:
+        st.success("No actions waiting for approval.")
+
+
+approval_panel()
+
 try:
     container = metrics.get_container()
     cpu = metrics.get_cpu(container)

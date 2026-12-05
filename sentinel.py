@@ -25,6 +25,19 @@ def get_diagnosis(cpu, lat, logs):
         "fallback": True,
     }
 
+def wait_for_approval(approval_id, timeout=120):
+    waited = 0
+    while waited < timeout:
+        status = history.get_status(approval_id)
+        if status == "approved":
+            return True
+        if status == "denied":
+            return False
+        time.sleep(1)
+        waited += 1
+    history.set_decision(approval_id, "expired")
+    return False
+
 def handle_incident(container, cpu, lat):
     print("\n🚨 INCIDENT DETECTED. Investigating...")
     logs = container.logs(tail=15).decode()
@@ -36,7 +49,9 @@ def handle_incident(container, cpu, lat):
         print("Needs a human. No automatic action taken.\n")
         history.save_incident(cpu, lat, d, False, False)
         return
-    if not ask_approval("restart_container"):
+    approval_id = history.request_approval("restart_container", d["root_cause"])
+    print("⏳ Waiting for approval on the dashboard (2 minutes)...")
+    if not wait_for_approval(approval_id):
         print("Denied. No action taken.\n")
         history.save_incident(cpu, lat, d, False, False)
         return
